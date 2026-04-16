@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Football | CRUD Edition</title>
+    <link rel="icon" type="image/jpeg" href="https://i.pinimg.com/736x/98/c1/80/98c1805f69c2ebb120e3079236045fc6.jpg">
+    <style>
+        /* ================= THEME VARIABLES ================= */
+        :root {
+            --bg-gradient: linear-gradient(135deg, #0f2027, #203a43, #2c5364);
+            --text-color: white;
+            --glass-bg: rgba(255, 255, 255, 0.08);
+            --glass-border: rgba(255, 255, 255, 0.15);
+            --nav-bg: rgba(0, 0, 0, 0.4);
+            --accent: #e63946;
+            --success: #2a9d8f;
+        }
+
+        body.light-mode {
+            --bg-gradient: linear-gradient(135deg, #e0eafc, #cfdef3);
+            --text-color: #111;
+            --glass-bg: rgba(255, 255, 255, 0.6);
+            --glass-border: rgba(0, 0, 0, 0.1);
+            --nav-bg: rgba(255, 255, 255, 0.5);
+        }
+
+        html { scroll-behavior: smooth; }
+
+        body {
+            font-family: "Segoe UI", sans-serif;
+            background: var(--bg-gradient);
+            color: var(--text-color);
+            margin: 0;
+            padding: 0;
+            overflow-x: hidden;
+            transition: background 0.4s ease, color 0.4s ease;
+            position: relative;
+        }
+
+        /* ================= PARTICLES ================= */
+        #particles {
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .particle {
+            position: absolute;
+            width: 4px; height: 4px;
+            background: rgba(255,255,255,0.6);
+            border-radius: 50%;
+            opacity: 0.8;
+            animation: float 10s linear infinite;
+        }
+
+        @keyframes float {
+            0% { transform: translateY(0px) translateX(0px); opacity: 0.8; }
+            50% { opacity: 0.4; }
+            100% { transform: translateY(-1000px) translateX(50px); opacity: 0; }
+        }
+
+        /* ================= NAVBAR ================= */
+        nav {
+            background: var(--nav-bg);
+            backdrop-filter: blur(15px);
+            -webkit-backdrop-filter: blur(15px);
+            position: fixed;
+            top: 0; width: 100%; z-index: 1000;
+            display: flex; justify-content: center; align-items: center;
+            gap: 1.5em; padding: 1em 0;
+            border-bottom: 1px solid var(--glass-border);
+        }
+
+        nav a {
+            color: var(--text-color);
+            text-decoration: none;
+            font-weight: bold;
+            font-size: 0.9em;
+            transition: 0.3s;
+        }
+
+        nav a:hover { color: var(--accent); }
+
+        #theme-toggle {
+            background: var(--accent);
+            color: white;
+            border: none;
+            padding: 8px 15px;
+            border-radius: 20px;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 0.8em;
+        }
+
+        /* ================= HERO & CARDS ================= */
+        #home { padding-top: 150px; text-align: center; padding-bottom: 80px; position: relative; z-index: 1; }
+
+        h1 { font-size: 4em; text-shadow: 0 0 30px rgba(230,57,70,0.6); letter-spacing: 3px; }
+
+        .card-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 1.8em; padding: 20px 40px;
+        }
+
+        .card {
+            background: var(--glass-bg);
+            backdrop-filter: blur(15px);
+            border: 1px solid var(--glass-border);
+            border-radius: 20px;
+            padding: 1.5em;
+            opacity: 0;
+            transform: translateY(30px);
+            transition: 0.4s ease;
+        }
+
+        .card.visible { opacity: 1; transform: translateY(0px); transition: 0.8s ease-out; }
+
+        .card img { width: 100%; border-radius: 15px; margin-top: 10px; cursor: pointer; }
+
+        /* ================= CRUD SECTION ================= */
+        #roster-section {
+            padding: 60px 40px;
+            max-width: 900px;
+            margin: 0 auto;
+            position: relative;
+            z-index: 1;
+        }
+
+        .crud-box {
+            background: var(--glass-bg);
+            backdrop-filter: blur(20px);
+            border: 1px solid var(--glass-border);
+            border-radius: 25px;
+            padding: 2.5em;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.3);
+        }
+
+        .input-group {
+            display: flex; gap: 10px; margin-bottom: 25px; flex-wrap: wrap;
+        }
+
+        input {
+            flex: 1; padding: 12px; border-radius: 10px;
+            border: 1px solid var(--glass-border);
+            background: rgba(255,255,255,0.1);
+            color: var(--text-color);
+        }
+
+        .btn-main { background: var(--success); color: white; border: none; padding: 12px 20px; border-radius: 10px; cursor: pointer; font-weight: bold; }
+        .btn-edit { background: #457b9d; color: white; border: none; padding: 5px 10px; border-radius: 5px; cursor: pointer; }
+        .btn-delete { background: var(--accent); color: white; border: none; padding: 5px 10px; border-radius: 5px; cursor: pointer; }
+
+        table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+        th, td { text-align: left; padding: 15px; border-bottom: 1px solid var(--glass-border); }
+
+        /* ================= MODAL & MISC ================= */
+        #imgModal {
+            display: none; position: fixed; z-index: 2000;
+            left: 0; top: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.8); backdrop-filter: blur(10px);
+            justify-content: center; align-items: center;
+        }
+        #imgModal img { max-width: 80%; border-radius: 20px; }
+
+        #theme-ripple { position: fixed; width: 20px; height: 20px; border-radius: 50%; pointer-events: none; transform: scale(0); z-index: 3000; }
+        #theme-ripple.active { animation: rippleEffect 0.6s ease-out forwards; }
+        @keyframes rippleEffect { to { transform: scale(150); opacity: 0; } }
+
+        #sources { padding: 40px; text-align: center; }
+        footer { background: var(--nav-bg); padding: 2em; text-align: center; border-top: 1px solid var(--glass-border); }
+    </style>
+</head>
+<body>
+
+    <div id="particles"></div>
+    <div id="imgModal" onclick="closeImg()"><img id="modalImg"></div>
+    <div id="theme-ripple"></div>
+
+    <nav>
+        <a href="#home">HOME</a>
+        <a href="#roster-section">ROSTER</a>
+        <a href="#sources">SOURCES</a>
+        <button id="theme-toggle">SWITCH MODE</button>
+    </nav>
+
+    <section id="home">
+        <h1>WELCOME TO FOOTBALL</h1>
+        <p><em>A Comprehensive Guide to the Beautiful Game</em></p>
+        
+        <div class="card-container">
+            <div class="card">
+                <h2>Overview</h2>
+                <p>Learn about football’s history and global competitions.</p>
+                <img onclick="expandImg(this)" src="https://wallpapers.com/images/high/pelein-actionat-soccer-match-tfey81vpxpu6tb9q.webp">
+            </div>
+            <div class="card">
+                <h2>Players</h2>
+                <p>Discover the world’s top legends and achievements.</p>
+                <img onclick="expandImg(this)" src="https://gray-weau-prod.gtv-cdn.com/resizer/v2/W5YJ4ZROJVDSVBY332QDZ67L4Y.jpg?auth=851614c6a0e1ab0e8d99d08a1e6371f1e2db016ff6d681c90aa13d292059ad04&width=1600&height=900&smart=true">
+            </div>
+        </div>
+    </section>
+
+    <section id="roster-section">
+        <div class="crud-box">
+            <h2 style="margin-top:0">Manage Your Squad</h2>
+            <div class="input-group">
+                <input type="hidden" id="edit-index">
+                <input type="text" id="p-name" placeholder="Player Name">
+                <input type="text" id="p-pos" placeholder="Position">
+                <button id="save-btn" class="btn-main">ADD TO SQUAD</button>
+            </div>
+            <table>
+                <thead>
+                    <tr><th>Name</th><th>Position</th><th>Actions</th></tr>
+                </thead>
+                <tbody id="player-rows"></tbody>
+            </table>
+        </div>
+    </section>
+
+    <section id="sources">
+        <h2>Sources</h2>
+        <ul style="list-style:none; padding:0; opacity:0.8">
+            <li>Bulletin, B. T. R. S. T. T. I. (2021). Lake Okeechobee News.</li>
+            <li>Times, N. Y. (2014). The New York Times.</li>
+            <li>Baxter, K. (2025). Los Angeles Times.</li>
+        </ul>
+    </section>
+
+    <footer>
+        <p>&copy; 2025 Football Project | LocalStorage Enabled</p>
+    </footer>
+
+    <script>
+        // --- ORIGINAL UI LOGIC ---
+        const themeToggle = document.getElementById('theme-toggle');
+        const body = document.body;
+        const ripple = document.getElementById('theme-ripple');
+
+        if (localStorage.getItem('theme') === 'light') body.classList.add('light-mode');
+
+        themeToggle.addEventListener('click', (e) => {
+            const rect = themeToggle.getBoundingClientRect();
+            ripple.style.left = rect.left + rect.width / 2 + 'px';
+            ripple.style.top = rect.top + rect.height / 2 + 'px';
+            ripple.style.background = body.classList.contains('light-mode') ? '#0f2027' : '#ffffff';
+            ripple.classList.add('active');
+            setTimeout(() => {
+                body.classList.toggle('light-mode');
+                localStorage.setItem('theme', body.classList.contains('light-mode') ? 'light' : 'dark');
+            }, 200);
+            setTimeout(() => { ripple.classList.remove('active'); ripple.style.transform = 'scale(0)'; }, 600);
+        });
+
+        function expandImg(img) {
+            document.getElementById("imgModal").style.display = "flex";
+            document.getElementById("modalImg").src = img.src;
+        }
+        function closeImg() { document.getElementById("imgModal").style.display = "none"; }
+
+        // Particles
+        const particlesContainer = document.getElementById('particles');
+        for (let i = 0; i < 50; i++) {
+            const p = document.createElement('div');
+            p.classList.add('particle');
+            p.style.left = Math.random() * window.innerWidth + 'px';
+            p.style.top = Math.random() * window.innerHeight + 'px';
+            p.style.animationDuration = 5 + Math.random() * 10 + 's';
+            particlesContainer.appendChild(p);
+        }
+
+        // Intersection Observer for Cards
+        const observer = new IntersectionObserver(entries => {
+            entries.forEach(entry => { if (entry.isIntersecting) entry.target.classList.add('visible'); });
+        }, { threshold: 0.1 });
+        document.querySelectorAll('.card').forEach(card => observer.observe(card));
+
+        // --- CRUD LOGIC ---
+        const nameInp = document.getElementById('p-name');
+        const posInp = document.getElementById('p-pos');
+        const saveBtn = document.getElementById('save-btn');
+        const editIdx = document.getElementById('edit-index');
+        const tableBody = document.getElementById('player-rows');
+
+        let squad = JSON.parse(localStorage.getItem('squad')) || [];
+
+        function render() {
+            tableBody.innerHTML = '';
+            squad.forEach((p, i) => {
+                tableBody.innerHTML += `
+                    <tr>
+                        <td>${p.name}</td>
+                        <td>${p.pos}</td>
+                        <td>
+                            <button class="btn-edit" onclick="prepEdit(${i})">Edit</button>
+                            <button class="btn-delete" onclick="removeP(${i})">Delete</button>
+                        </td>
+                    </tr>`;
+            });
+            localStorage.setItem('squad', JSON.stringify(squad));
+        }
+
+        saveBtn.onclick = () => {
+            const player = { name: nameInp.value, pos: posInp.value };
+            if (!player.name || !player.pos) return alert("Fill everything!");
+
+            if (editIdx.value === "") {
+                squad.push(player); // Create
+            } else {
+                squad[editIdx.value] = player; // Update
+                editIdx.value = "";
+                saveBtn.innerText = "ADD TO SQUAD";
+                saveBtn.style.background = "var(--success)";
+            }
+            nameInp.value = ""; posInp.value = "";
+            render();
+        };
+
+        window.prepEdit = (i) => {
+            nameInp.value = squad[i].name;
+            posInp.value = squad[i].pos;
+            editIdx.value = i;
+            saveBtn.innerText = "UPDATE PLAYER";
+            saveBtn.style.background = "#f4a261";
+            window.scrollTo(0, document.getElementById('roster-section').offsetTop - 100);
+        };
+
+        window.removeP = (i) => {
+            if(confirm("Release player?")) { squad.splice(i, 1); render(); }
+        };
+
+        render();
+    </script>
+</body>
+</html>
